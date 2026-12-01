@@ -6,7 +6,7 @@
 #include <poll.h>
 #include <sys/socket.h>
 #include <unistd.h>
-
+#include <cstdlib>
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -277,6 +277,33 @@ static void downloadTest(const std::string& host, const std::string& path, doubl
               << " MB/s, " << total / 1e6 << " MB in " << secs << " s)\n";
 }
 
+// ookla speedtest
+static bool commandExists(const std::string& cmd) {
+    std::string check = "command -v " + cmd + " >/dev/null 2>&1";
+    return std::system(check.c_str()) == 0;
+}
+
+static bool ooklaSpeedTest() {
+    if (!commandExists("speedtest")) return false;
+    std::string out = runCmd("speedtest --accept-license --accept-gdpr -f json 2>/dev/null");
+    if (out.empty()) return false;
+
+    auto extract = [&](const std::string& key) -> double {
+        size_t pos = out.find("\"" + key + "\"");
+        if (pos ==std::string::npos) return -1;
+        pos = out.find(':', pos);
+        if (pos == std::string::npos) return -1;
+        return std::stod(out.substr(pos + 1));
+    };
+
+    double downloadBandwidth = extract("bandwitdh");
+    if (downloadBandwidth < 0) return false;
+
+    std::cout << std::fixed << std::setprecision(2)
+              << "  Download (Ookla): " << (downloadBandwidth * 8 / 1e6) << " Mbit/s\n";
+    return true;
+};
+
 int main(int argc, char** argv) {
     bool speed = !(argc > 1 && std::string(argv[1]) == "--no-speed");
 
@@ -325,8 +352,11 @@ int main(int argc, char** argv) {
     latencyTest("8.8.8.8:443", "8.8.8.8", 443);
 
     if (speed) {
-        std::cout << "\n=== Speed (HTTP, ~5s max) ===\n";
-        downloadTest("speedtest.tele2.net", "/100MB.zip", 5.0);
+        std::cout << "\n=== Speed ===\n";
+        if (!ooklaSpeedTest()) {
+            std::cout << "   (Ookla CLI not found, falling back to HTTP test)\n";
+            downloadTest("speed.cloudflare.con", "/__down?bytes=100000000", 5.0);
+        }
     }
     return 0;
 }
