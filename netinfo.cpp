@@ -296,7 +296,7 @@ static bool ooklaSpeedTest() {
         return std::stod(out.substr(pos + 1));
     };
 
-    double downloadBandwidth = extract("bandwitdh");
+    double downloadBandwidth = extract("bandwidth");
     if (downloadBandwidth < 0) return false;
 
     std::cout << std::fixed << std::setprecision(2)
@@ -355,7 +355,7 @@ int main(int argc, char** argv) {
         std::cout << "\n=== Speed ===\n";
         if (!ooklaSpeedTest()) {
             std::cout << "   (Ookla CLI not found, falling back to HTTP test)\n";
-            downloadTest("speed.cloudflare.con", "/__down?bytes=100000000", 5.0);
+            downloadTest("speed.cloudflare.com", "/__down?bytes=100000000", 5.0);
         }
     }
     return 0;
